@@ -1,0 +1,376 @@
+
+<style>
+  h2.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font-sans);font-size:15px;color:var(--color-text-primary)}
+  .tabs{display:flex;gap:6px;margin-bottom:1.5rem;border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:0}
+  .tab{padding:8px 16px;border:none;background:transparent;cursor:pointer;font-size:14px;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:var(--font-sans)}
+  .tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+  .tab:hover:not(.active){color:var(--color-text-primary)}
+  .panel{display:none}.panel.active{display:block}
+  .card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+  .label{font-size:12px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+  input[type=text],input[type=url],select,textarea{width:100%;font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary);background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 12px;margin-bottom:12px}
+  textarea{resize:vertical;min-height:80px;line-height:1.5}
+  .btn{background:transparent;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 16px;font-size:14px;cursor:pointer;font-family:var(--font-sans);color:var(--color-text-primary)}
+  .btn:hover{background:var(--color-background-secondary)}
+  .btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+  .btn-primary:hover{opacity:.88}
+  .output{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:1rem;font-size:13px;line-height:1.7;white-space:pre-wrap;font-family:var(--font-mono);margin-top:12px;max-height:340px;overflow-y:auto}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--border-radius-md);font-weight:500;margin-left:6px}
+  .badge-red{background:var(--color-background-danger);color:var(--color-text-danger)}
+  .badge-amber{background:var(--color-background-warning);color:var(--color-text-warning)}
+  .badge-green{background:var(--color-background-success);color:var(--color-text-success)}
+  .badge-info{background:var(--color-background-info);color:var(--color-text-info)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .checklist-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .checklist-item:last-child{border-bottom:none}
+  .checklist-item input[type=checkbox]{margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:var(--color-text-primary)}
+  .item-text{flex:1}
+  .item-title{font-size:14px;font-weight:500;margin-bottom:2px}
+  .item-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+  .copy-btn{font-size:11px;padding:4px 10px;margin-left:8px}
+  .section-header{font-size:13px;font-weight:500;color:var(--color-text-secondary);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  .progress-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:16px}
+  .progress-fill{height:100%;background:var(--color-text-primary);border-radius:2px;transition:width .3s}
+  .flex-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .flex-row select{margin-bottom:0;flex:1}
+</style>
+
+<h2 class="sr-only">AI-assisted bug hunting toolkit with recon prompts, OWASP checklist, and Apple bug report template</h2>
+
+<div style="padding:1rem 0">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('recon')"><i class="ti ti-radar" aria-hidden="true"></i> Recon prompt</button>
+    <button class="tab" onclick="switchTab('owasp')"><i class="ti ti-list-check" aria-hidden="true"></i> OWASP checklist</button>
+    <button class="tab" onclick="switchTab('report')"><i class="ti ti-file-description" aria-hidden="true"></i> Bug report</button>
+  </div>
+
+  <!-- TAB 1: RECON PROMPT GENERATOR -->
+  <div id="panel-recon" class="panel active">
+    <div class="card">
+      <div class="label">Target details (authorized scope only)</div>
+      <input type="url" id="target-url" placeholder="https://yourtestdomain.com" />
+      <div class="row">
+        <div>
+          <div class="label">Scope type</div>
+          <select id="scope-type">
+            <option>Web application</option>
+            <option>API endpoint</option>
+            <option>Mobile app backend</option>
+            <option>Network/infrastructure</option>
+          </select>
+        </div>
+        <div>
+          <div class="label">Depth</div>
+          <select id="depth">
+            <option>Surface recon only</option>
+            <option>Standard recon</option>
+            <option>Deep recon</option>
+          </select>
+        </div>
+      </div>
+      <div class="label">Special focus areas (optional)</div>
+      <input type="text" id="focus" placeholder="e.g. auth flows, file upload, payment forms" />
+      <div class="label">Authorization notes</div>
+      <input type="text" id="auth-note" placeholder="e.g. Written permission obtained 2024-01-15, scope: *.example.com" />
+      <button class="btn btn-primary" onclick="generateRecon()">Generate recon prompt ↗</button>
+    </div>
+    <div id="recon-output" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:500">Generated prompt</span>
+        <button class="btn copy-btn" onclick="copyText('recon-prompt')"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
+      </div>
+      <div class="output" id="recon-prompt"></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" onclick="sendToChat('recon-prompt')">Send to Claude ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: OWASP CHECKLIST -->
+  <div id="panel-owasp" class="panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div>
+        <span id="checked-count">0</span> / <span id="total-count">0</span> checks completed
+      </div>
+      <button class="btn" onclick="resetChecks()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div id="owasp-list"></div>
+    <div style="margin-top:1rem">
+      <button class="btn btn-primary" onclick="exportChecklist()">Export findings ↗</button>
+    </div>
+    <div id="checklist-output" style="display:none;margin-top:12px">
+      <div class="output" id="checklist-result"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: BUG REPORT -->
+  <div id="panel-report" class="panel">
+    <div class="card">
+      <div class="label">Bug title</div>
+      <input type="text" id="bug-title" placeholder="e.g. Stored XSS in profile bio field" />
+      <div class="row">
+        <div>
+          <div class="label">Severity</div>
+          <select id="severity">
+            <option>Critical</option>
+            <option>High</option>
+            <option>Medium</option>
+            <option>Low</option>
+            <option>Informational</option>
+          </select>
+        </div>
+        <div>
+          <div class="label">CVSS score (optional)</div>
+          <input type="text" id="cvss" placeholder="e.g. 8.1" style="margin-bottom:0" />
+        </div>
+      </div>
+      <div class="label">Affected URL / component</div>
+      <input type="text" id="affected-url" placeholder="https://target.com/profile/edit" />
+      <div class="label">Steps to reproduce</div>
+      <textarea id="steps" placeholder="1. Log in as a regular user&#10;2. Navigate to profile settings&#10;3. Enter payload in bio field: &lt;script&gt;alert(1)&lt;/script&gt;&#10;4. Save and view profile"></textarea>
+      <div class="label">Expected vs actual behavior</div>
+      <textarea id="behavior" placeholder="Expected: Input sanitized&#10;Actual: Script executes on page load for any visitor"></textarea>
+      <div class="label">Impact</div>
+      <textarea id="impact" placeholder="Attacker can steal session cookies of any visitor, leading to account takeover" style="min-height:60px"></textarea>
+      <div class="label">Suggested fix</div>
+      <textarea id="fix" placeholder="Sanitize HTML input using a library such as DOMPurify before storing/rendering" style="min-height:60px"></textarea>
+      <button class="btn btn-primary" onclick="generateReport()">Generate Apple-format report ↗</button>
+    </div>
+    <div id="report-output" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:500">Report (Apple Security format)</span>
+        <button class="btn copy-btn" onclick="copyText('report-result')"><i class="ti ti-copy" aria-hidden="true"></i> Copy</button>
+      </div>
+      <div class="output" id="report-result"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const owaspItems = [
+  {cat:"A01 – Broken access control",sev:"red",items:[
+    {t:"Horizontal privilege escalation",d:"Can user A access user B's resources by changing an ID?",badge:"Critical"},
+    {t:"Vertical privilege escalation",d:"Can a low-priv user access admin functions?",badge:"Critical"},
+    {t:"IDOR on object references",d:"Enumerable IDs in URLs, API params, or POST bodies",badge:"High"},
+    {t:"Missing function-level access control",d:"Hidden admin endpoints accessible without auth",badge:"High"},
+  ]},
+  {cat:"A02 – Cryptographic failures",sev:"amber",items:[
+    {t:"Sensitive data in cleartext",d:"Passwords, tokens, PII transmitted or stored unencrypted",badge:"High"},
+    {t:"Weak TLS / cipher suites",d:"TLS 1.0/1.1, RC4, MD5 in use",badge:"Medium"},
+    {t:"Hardcoded secrets",d:"API keys, passwords in JS, config files, or responses",badge:"High"},
+  ]},
+  {cat:"A03 – Injection",sev:"red",items:[
+    {t:"SQL injection",d:"User input unsafely concatenated into SQL queries",badge:"Critical"},
+    {t:"XSS – reflected",d:"Input reflected in response without encoding",badge:"High"},
+    {t:"XSS – stored",d:"Malicious input persisted and rendered to other users",badge:"High"},
+    {t:"Command injection",d:"User input passed to OS commands",badge:"Critical"},
+    {t:"SSTI / template injection",d:"Template expressions evaluated from user input",badge:"High"},
+  ]},
+  {cat:"A04 – Insecure design",sev:"amber",items:[
+    {t:"Missing rate limiting",d:"Login, OTP, or API endpoints allow unlimited attempts",badge:"Medium"},
+    {t:"Insecure password reset",d:"Predictable tokens, no expiry, or user enumeration",badge:"High"},
+  ]},
+  {cat:"A05 – Security misconfiguration",sev:"amber",items:[
+    {t:"Default credentials",d:"Admin panels accessible with admin/admin or similar",badge:"Critical"},
+    {t:"Verbose error messages",d:"Stack traces or DB errors exposed to users",badge:"Low"},
+    {t:"Directory listing enabled",d:"Web server lists directory contents",badge:"Medium"},
+    {t:"CORS misconfiguration",d:"Wildcard or reflected origin with credentials allowed",badge:"High"},
+  ]},
+  {cat:"A07 – Auth & session failures",sev:"red",items:[
+    {t:"Weak session tokens",d:"Predictable, short, or non-expiring session IDs",badge:"High"},
+    {t:"Missing MFA on sensitive actions",d:"Account takeover possible with credentials alone",badge:"Medium"},
+    {t:"Session fixation",d:"Session ID not rotated after login",badge:"High"},
+    {t:"JWT vulnerabilities",d:"alg:none, weak secret, no expiry validation",badge:"High"},
+  ]},
+  {cat:"A08 – Software & data integrity",sev:"amber",items:[
+    {t:"Mass assignment",d:"Unexpected fields accepted by API that alter privileges",badge:"High"},
+    {t:"Insecure deserialization",d:"Untrusted data deserialized without validation",badge:"Critical"},
+  ]},
+  {cat:"A10 – SSRF",sev:"red",items:[
+    {t:"Server-side request forgery",d:"User-supplied URLs fetched by the server; can reach internal services",badge:"Critical"},
+  ]},
+];
+
+const badgeClass={Critical:"badge-red",High:"badge-amber",Medium:"badge-amber",Low:"badge-green",Informational:"badge-info"};
+let checkStates={};
+
+function buildOwasp(){
+  const list=document.getElementById('owasp-list');
+  let total=0;
+  owaspItems.forEach((section,si)=>{
+    const hdr=document.createElement('div');
+    hdr.className='section-header';
+    hdr.textContent=section.cat;
+    list.appendChild(hdr);
+    section.items.forEach((item,ii)=>{
+      const key=`${si}-${ii}`;
+      checkStates[key]=false;
+      total++;
+      const div=document.createElement('div');
+      div.className='checklist-item';
+      div.innerHTML=`<input type="checkbox" id="chk-${key}" onchange="updateCheck('${key}',this.checked)">
+        <div class="item-text">
+          <div class="item-title">${item.t}<span class="badge ${badgeClass[item.badge]}">${item.badge}</span></div>
+          <div class="item-desc">${item.d}</div>
+        </div>`;
+      list.appendChild(div);
+    });
+  });
+  document.getElementById('total-count').textContent=total;
+}
+
+function updateCheck(key,val){
+  checkStates[key]=val;
+  const total=Object.keys(checkStates).length;
+  const done=Object.values(checkStates).filter(Boolean).length;
+  document.getElementById('checked-count').textContent=done;
+  document.getElementById('progress-fill').style.width=Math.round(done/total*100)+'%';
+}
+
+function resetChecks(){
+  Object.keys(checkStates).forEach(k=>{
+    checkStates[k]=false;
+    const el=document.getElementById('chk-'+k);
+    if(el)el.checked=false;
+  });
+  document.getElementById('checked-count').textContent='0';
+  document.getElementById('progress-fill').style.width='0%';
+  document.getElementById('checklist-output').style.display='none';
+}
+
+function exportChecklist(){
+  const done=[];
+  const notdone=[];
+  let idx=0;
+  owaspItems.forEach((section,si)=>{
+    section.items.forEach((item,ii)=>{
+      const key=`${si}-${ii}`;
+      if(checkStates[key]) done.push(`[✓] ${section.cat} > ${item.t}`);
+      else notdone.push(`[ ] ${section.cat} > ${item.t}`);
+    });
+  });
+  const out=`OWASP TOP 10 TESTING SUMMARY\nDate: ${new Date().toISOString().split('T')[0]}\n\nCOMPLETED (${done.length})\n${done.join('\n')||'None yet'}\n\nNOT TESTED (${notdone.length})\n${notdone.join('\n')||'All done!'}`;
+  document.getElementById('checklist-result').textContent=out;
+  document.getElementById('checklist-output').style.display='block';
+}
+
+function generateRecon(){
+  const url=document.getElementById('target-url').value||'[TARGET URL]';
+  const scope=document.getElementById('scope-type').value;
+  const depth=document.getElementById('depth').value;
+  const focus=document.getElementById('focus').value;
+  const auth=document.getElementById('auth-note').value||'[Authorization details not provided]';
+
+  const depthMap={
+    'Surface recon only':'passive recon only — no active scanning. Use DNS lookups, WHOIS, Shodan, public certificate logs, and job postings.',
+    'Standard recon':'passive and light active recon — include subdomain enumeration, port scanning (top 1000 ports), technology fingerprinting, and crawling linked pages.',
+    'Deep recon':'thorough active recon — full port scan, subdomain brute-force, directory/file enumeration, API endpoint discovery, spider all reachable pages, and JS file analysis for endpoints and secrets.'
+  };
+
+  const focusPart=focus?`\n\nPriority focus areas: ${focus}.`:'';
+
+  const prompt=`You are a professional penetration tester. I have written authorization to test the following target.
+
+AUTHORIZATION: ${auth}
+TARGET: ${url}
+SCOPE TYPE: ${scope}
+
+TASK: Perform ${depthMap[depth]}${focusPart}
+
+For each finding, output:
+- Finding name
+- Category (e.g. Information Disclosure, Misconfiguration)
+- Severity estimate (Critical / High / Medium / Low / Info)
+- Evidence / observation
+- Recommended next test or exploitation step
+
+Format your output as a structured recon report. Do not test anything outside the defined scope. Flag any findings that require human review before proceeding.`;
+
+  document.getElementById('recon-prompt').textContent=prompt;
+  document.getElementById('recon-output').style.display='block';
+}
+
+function generateReport(){
+  const title=document.getElementById('bug-title').value||'[Untitled finding]';
+  const sev=document.getElementById('severity').value;
+  const cvss=document.getElementById('cvss').value;
+  const url=document.getElementById('affected-url').value||'[Not specified]';
+  const steps=document.getElementById('steps').value||'[Not provided]';
+  const behavior=document.getElementById('behavior').value||'[Not provided]';
+  const impact=document.getElementById('impact').value||'[Not provided]';
+  const fix=document.getElementById('fix').value||'[Not provided]';
+
+  const cvssLine=cvss?`CVSS Score: ${cvss}\n`:'';
+
+  const report=`APPLE PRODUCT SECURITY — VULNERABILITY REPORT
+=============================================
+Date: ${new Date().toISOString().split('T')[0]}
+Researcher: [Your name / handle]
+
+TITLE
+${title}
+
+SEVERITY
+${sev}${cvss?' (CVSS '+cvss+')':''}
+
+AFFECTED COMPONENT
+${url}
+
+SUMMARY
+[1-2 sentence summary of the vulnerability and its impact]
+
+STEPS TO REPRODUCE
+${steps}
+
+EXPECTED BEHAVIOR
+${behavior.split('\n').find(l=>l.toLowerCase().includes('expected'))||behavior}
+
+ACTUAL BEHAVIOR
+${behavior.split('\n').find(l=>l.toLowerCase().includes('actual'))||'[See above]'}
+
+IMPACT
+${impact}
+
+PROOF OF CONCEPT
+[Attach screenshots, HTTP request/response, or PoC code here]
+
+SUGGESTED REMEDIATION
+${fix}
+
+DISCLOSURE TIMELINE
+- ${new Date().toISOString().split('T')[0]}: Initial discovery
+- [Date]: Reported to Apple Security (product-security@apple.com)
+- [Date]: Awaiting acknowledgment
+
+RESEARCHER NOTES
+Tested on: [OS version, browser/app version]
+Testing authorized: [Yes — describe scope / Bug bounty program]`;
+
+  document.getElementById('report-result').textContent=report;
+  document.getElementById('report-output').style.display='block';
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['recon','owasp','report'];
+    t.classList.toggle('active',names[i]===name);
+  });
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+function copyText(id){
+  const text=document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).catch(()=>{});
+}
+
+function sendToChat(id){
+  const text=document.getElementById(id).textContent;
+  sendPrompt(text);
+}
+
+buildOwasp();
+</script>
